@@ -518,18 +518,27 @@ void main() {
     ) async {
       await pumpRunner(tester);
       expect(clock(tester), '2:00');
+      // The top bar says it is waiting; there is no banner above the game
+      // (one that vanishes on the first touch moves the game under the
+      // child's finger and cancels the tap).
+      expect(find.text('tap to start'), findsOneWidget);
       expect(
         find.byKey(const ValueKey<String>('study-ready-hint')),
-        findsOneWidget,
+        findsNothing,
+      );
+      final Rect frameBefore = tester.getRect(
+        find.byKey(const ValueKey<String>('study-frame')),
       );
       await tester.pump(const Duration(seconds: 30));
       expect(clock(tester), '2:00');
 
       await tester.tap(find.byKey(const ValueKey<String>('study-frame')));
       await tester.pump();
+      expect(find.text('counting'), findsOneWidget);
       expect(
-        find.byKey(const ValueKey<String>('study-ready-hint')),
-        findsNothing,
+        tester.getRect(find.byKey(const ValueKey<String>('study-frame'))),
+        frameBefore,
+        reason: 'the first touch must not move the game',
       );
       await tester.pump(const Duration(seconds: 5));
       expect(clock(tester), '1:55');
