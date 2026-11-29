@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:grade_filter_shared/grade_filter_shared.dart';
 
 import 'package:infennon_labs_home/grade_filter_store.dart';
+import 'package:infennon_labs_home/home_platform.dart';
 import 'package:infennon_labs_home/main.dart';
 import 'package:infennon_labs_home/project_registry.dart';
 
@@ -147,6 +148,9 @@ void main() {
   testWidgets('mobile tiles scale compactly with available width', (
     WidgetTester tester,
   ) async {
+    // The four-badge grid is what an unknown platform keeps on a phone.
+    debugHomePlatform = HomePlatform.other;
+    addTearDown(() => debugHomePlatform = null);
     await pumpAtSize(tester, size: const Size(390, 844));
 
     final grid = tester.widget<GridView>(find.byType(GridView).first);
@@ -160,6 +164,9 @@ void main() {
   testWidgets('very narrow mobile keeps a tighter compact aspect ratio', (
     WidgetTester tester,
   ) async {
+    // The four-badge grid is what an unknown platform keeps on a phone.
+    debugHomePlatform = HomePlatform.other;
+    addTearDown(() => debugHomePlatform = null);
     await pumpAtSize(tester, size: const Size(360, 800));
 
     final grid = tester.widget<GridView>(find.byType(GridView).first);

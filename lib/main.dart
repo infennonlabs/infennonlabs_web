@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:back_to_top_shared/back_to_top_shared.dart'
     show BackToTopButton;
 import 'package:flutter/material.dart';
@@ -15,8 +17,11 @@ import 'announcements/announcement_source.dart';
 import 'announcements/announcement_ticker.dart';
 import 'announcements/pulse_highlight.dart';
 import 'brand_theme.dart';
+import 'download_banner.dart';
+import 'download_banner_store.dart';
 import 'grade_filter_store.dart';
 import 'home_backdrop.dart';
+import 'home_platform.dart';
 import 'project_registry.dart';
 import 'study_plan/study_catalog.dart';
 
@@ -44,6 +49,8 @@ const String _playStoreUrl =
 const String _amazonStoreUrl = 'https://www.amazon.com/dp/B0HRR57R5D';
 
 void main() {
+  // A reload shows the download banner again; coming back from a game does not.
+  clearBannerDismissalOnReload();
   // If a game's old Back to Home loaded this page inside a Study Plan frame,
   // hand the child back to the plan instead of showing the home in the frame.
   if (StudyPlanBridge.isFramed) StudyPlanBridge.requestExit();
@@ -90,6 +97,43 @@ class _HomePageState extends State<HomePage> {
 
   /// The Study Plan being put together. Lives only while this page is open.
   final StudyPlanDraft _plan = StudyPlanDraft();
+
+  /// Which device this is, so a phone shows Play Now plus its own store banner.
+  final HomePlatform _platform = detectHomePlatform();
+
+  /// Closed (or Download tapped) in this tab; kept across a trip into a game.
+  bool _bannerClosed = readBannerDismissed();
+
+  /// Phones only: a known platform gets Play Now only on its tiles.
+  bool _phoneLayout(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < kPhoneWidth &&
+      _platform != HomePlatform.other;
+
+  /// The store behind the banner, or null when this platform has none yet
+  /// (iPhone, until the app ships).
+  String? get _bannerUrl => switch (_platform) {
+    HomePlatform.android => _playStoreUrl,
+    HomePlatform.amazon => _amazonStoreUrl,
+    _ => null,
+  };
+
+  bool _showBanner(BuildContext context) =>
+      _phoneLayout(context) &&
+      !_bannerClosed &&
+      !StudyPlanBridge.isFramed &&
+      (_bannerUrl?.isNotEmpty ?? false);
+
+  void _closeBanner() {
+    saveBannerDismissed();
+    setState(() => _bannerClosed = true);
+  }
+
+  void _downloadFromBanner() {
+    final url = _bannerUrl;
+    if (url == null) return;
+    _closeBanner();
+    unawaited(_launchUri(Uri.parse(url), windowName: '_blank'));
+  }
 
   /// The ticker's entries: tips until the deploy's feed arrives.
   List<AnnouncementItem> _announcements = buildAnnouncements(
@@ -267,6 +311,10 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final showBanner = _showBanner(context);
+    final phoneLayout = _phoneLayout(context);
+    // Room under the page for the banner, so the last rows are not hidden.
+    final bannerRoom = kDownloadBannerHeight + kDownloadBannerInset;
     return Scaffold(
       body: Stack(
         children: <Widget>[
@@ -276,7 +324,9 @@ class _HomePageState extends State<HomePage> {
               maxWidth: 1180,
               child: SingleChildScrollView(
                 controller: _scroll,
-                padding: const EdgeInsets.only(bottom: 40),
+                padding: EdgeInsets.only(
+                  bottom: showBanner ? 40 + bannerRoom : 40,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
@@ -341,6 +391,7 @@ class _HomePageState extends State<HomePage> {
                       subject: _subject,
                       onClear: _clearFilters,
                       onTap: _openProject,
+                      playNowOnly: phoneLayout,
                       wrapCard: (ProjectEntry entry, Widget card) =>
                           _pulsing('game:${entry.id}', 28, card),
                     ),
@@ -355,6 +406,20 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
+          if (showBanner)
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: kDownloadBannerInset,
+              child: SafeArea(
+                top: false,
+                child: DownloadBanner(
+                  platform: _platform,
+                  onDownload: _downloadFromBanner,
+                  onClose: _closeBanner,
+                ),
+              ),
+            ),
           // Desktop: once About is on screen. Phone: once scrolled past one screen.
           ValueListenableBuilder<bool>(
             valueListenable: _aboutInView,
@@ -363,6 +428,8 @@ class _HomePageState extends State<HomePage> {
                 key: const ValueKey<String>('home-to-top'),
                 visible: inView,
                 onPressed: _scrollToTop,
+                // Sits above the banner while it is showing.
+                bottomInset: showBanner ? bannerRoom + 4 : 16,
               );
             },
           ),
@@ -692,7 +759,11 @@ class _ProjectSection extends StatelessWidget {
     required this.onClear,
     required this.onTap,
     required this.wrapCard,
+    this.playNowOnly = false,
   });
+
+  /// Phones: one column of content-sized cards that show only Play Now.
+  final bool playNowOnly;
 
   final List<ProjectEntry> projects;
   final GradeFilter? filter;
@@ -821,6 +892,33 @@ class _ProjectSection extends StatelessWidget {
               final startReveal = revealIndex;
               paletteIndex += displayProjects.length;
               revealIndex += displayProjects.length;
+              Widget cardAt(int index) {
+                final entry = displayProjects[index];
+                final palette = ModePalettes.byIndex(startPalette + index);
+                final card = _ProjectCard(
+                  entry: entry,
+                  palette: palette,
+                  playNowOnly: playNowOnly,
+                  onTap: entry.isPlaceholder ? null : () => onTap(entry),
+                );
+                return _StaggeredReveal(
+                  index: startReveal + index,
+                  child: entry.isPlaceholder ? card : wrapCard(entry, card),
+                );
+              }
+
+              if (playNowOnly) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    for (var i = 0; i < displayProjects.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: cardAt(i),
+                      ),
+                  ],
+                );
+              }
               return GridView.builder(
                 itemCount: displayProjects.length,
                 shrinkWrap: true,
@@ -832,19 +930,7 @@ class _ProjectSection extends StatelessWidget {
                   mainAxisSpacing: 16,
                   childAspectRatio: aspectRatio,
                 ),
-                itemBuilder: (BuildContext context, int index) {
-                  final entry = displayProjects[index];
-                  final palette = ModePalettes.byIndex(startPalette + index);
-                  final card = _ProjectCard(
-                    entry: entry,
-                    palette: palette,
-                    onTap: entry.isPlaceholder ? null : () => onTap(entry),
-                  );
-                  return _StaggeredReveal(
-                    index: startReveal + index,
-                    child: entry.isPlaceholder ? card : wrapCard(entry, card),
-                  );
-                },
+                itemBuilder: (BuildContext context, int index) => cardAt(index),
               );
             },
           ),
@@ -951,11 +1037,15 @@ class _ProjectCard extends StatelessWidget {
     required this.entry,
     required this.palette,
     required this.onTap,
+    this.playNowOnly = false,
   });
 
   final ProjectEntry entry;
   final ModePalette palette;
   final VoidCallback? onTap;
+
+  /// Phone layout: only the Play Now button, and the card is as tall as its content.
+  final bool playNowOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -1010,6 +1100,9 @@ class _ProjectCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.start,
+                  mainAxisSize: playNowOnly
+                      ? MainAxisSize.min
+                      : MainAxisSize.max,
                   children: <Widget>[
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
@@ -1073,7 +1166,10 @@ class _ProjectCard extends StatelessWidget {
                     Text(entry.title, style: titleStyle),
                     SizedBox(height: isCompact ? 5 : 10),
                     Text(entry.description, style: descriptionStyle),
-                    const Spacer(),
+                    if (playNowOnly)
+                      const SizedBox(height: 12)
+                    else
+                      const Spacer(),
                     LayoutBuilder(
                       builder:
                           (BuildContext context, BoxConstraints constraints) {
@@ -1154,6 +1250,18 @@ class _ProjectCard extends StatelessWidget {
                               ],
                             );
 
+                            if (playNowOnly) {
+                              return _PlatformBadge(
+                                icon: Icons.desktop_windows_rounded,
+                                label: 'Desktop/Web',
+                                foreground: palette.foreground,
+                                background: palette.effectiveIconBackground,
+                                height: 48,
+                                iconSize: 20,
+                                comingSoon: entry.isPlaceholder,
+                                wide: true,
+                              );
+                            }
                             if (!stacked) return row(badges);
                             return Column(
                               children: <Widget>[
@@ -1187,8 +1295,11 @@ class _PlatformBadge extends StatelessWidget {
     required this.comingSoon,
     this.actionLabel = 'Play Now',
     this.storeUrl,
+    this.wide = false,
   });
 
+  /// One full-width button: the glyph and label side by side at a readable size.
+  final bool wide;
   final String actionLabel;
   final String? storeUrl;
   final IconData? icon;
@@ -1239,7 +1350,30 @@ class _PlatformBadge extends StatelessWidget {
                 : foreground.withValues(alpha: 0.16),
           ),
         ),
-        child: comingSoon
+        child: wide
+            ? Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  _glyph(
+                    comingSoon ? const Color(0xFF738091) : badgeForeground,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    comingSoon ? 'Coming soon' : actionLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: comingSoon
+                          ? const Color(0xFF738091)
+                          : badgeForeground,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      height: 1,
+                    ),
+                  ),
+                ],
+              )
+            : comingSoon
             ? Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
