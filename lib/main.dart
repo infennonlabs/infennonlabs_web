@@ -1437,13 +1437,33 @@ class _PlatformBadge extends StatelessWidget {
 class _ContactSection extends StatelessWidget {
   const _ContactSection();
 
-  Future<void> _openEmail(String to, String subject) async {
+  Future<void> _openEmail(
+    BuildContext context,
+    String to,
+    String subject,
+  ) async {
+    if (!await showParentalGate(
+      context,
+      destination: ParentalGateDestination.contact,
+    )) {
+      return;
+    }
     final uri = Uri(
       scheme: 'mailto',
       path: to,
       queryParameters: <String, String>{'subject': subject},
     );
     await _launchUri(uri);
+  }
+
+  Future<void> _openDonate(BuildContext context) async {
+    if (!await showParentalGate(
+      context,
+      destination: ParentalGateDestination.donate,
+    )) {
+      return;
+    }
+    await _launchUri(Uri.parse('https://gofund.me/5b62c3b83'));
   }
 
   @override
@@ -1505,6 +1525,7 @@ class _ContactSection extends StatelessWidget {
                     'General',
                     'contact@infennonlabs.com',
                     () => _openEmail(
+                      context,
                       'contact@infennonlabs.com',
                       'Infennon Labs Inquiry',
                     ),
@@ -1514,6 +1535,7 @@ class _ContactSection extends StatelessWidget {
                     'Partnerships',
                     'partners@infennonlabs.com',
                     () => _openEmail(
+                      context,
                       'partners@infennonlabs.com',
                       'Partnership Request',
                     ),
@@ -1523,6 +1545,7 @@ class _ContactSection extends StatelessWidget {
                     'Support',
                     'support@infennonlabs.com',
                     () => _openEmail(
+                      context,
                       'support@infennonlabs.com',
                       'Support Request',
                     ),
@@ -1531,7 +1554,7 @@ class _ContactSection extends StatelessWidget {
                     Icons.volunteer_activism_outlined,
                     'Donate Here:',
                     'GoFundMe',
-                    () => _launchUri(Uri.parse('https://gofund.me/5b62c3b83')),
+                    () => _openDonate(context),
                   ),
                 ],
               );
@@ -1737,10 +1760,19 @@ class _LegalLinks extends StatelessWidget {
       decorationColor: dividerColor,
     );
 
-    Widget link(String label, Uri uri, Key key) {
+    Widget link(
+      String label,
+      Uri uri,
+      Key key,
+      ParentalGateDestination destination,
+    ) {
       return InkWell(
         key: key,
-        onTap: () => _launchUri(uri, windowName: '_blank'),
+        onTap: () async {
+          if (await showParentalGate(context, destination: destination)) {
+            await _launchUri(uri, windowName: '_blank');
+          }
+        },
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
           child: Text(label, style: textStyle),
@@ -1757,12 +1789,14 @@ class _LegalLinks extends StatelessWidget {
             'Privacy Policy',
             GlobalSettingsScreen.privacyPolicyUri,
             const Key('home-privacy-policy-link'),
+            ParentalGateDestination.privacy,
           ),
           const Text('|', style: TextStyle(color: dividerColor)),
           link(
             'Terms of Service',
             GlobalSettingsScreen.termsOfServiceUri,
             const Key('home-terms-of-service-link'),
+            ParentalGateDestination.terms,
           ),
         ],
       ),
