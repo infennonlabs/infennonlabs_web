@@ -233,7 +233,7 @@ const List<ProjectEntry> kProjectRegistry = <ProjectEntry>[
     id: 'clue_detectives',
     title: 'Clue Detectives',
     description: 'Read short stories, find the clues and work out what happened',
-    slug: 'clue-detectives',
+    slug: 'detective',
     icon: Icons.manage_search_outlined,
     gradeRangeLabel: '1st-4th',
     ageOrder: 31,
