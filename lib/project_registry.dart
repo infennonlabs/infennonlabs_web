@@ -533,6 +533,19 @@ const List<ProjectEntry> kProjectRegistry = <ProjectEntry>[
     band: HomeBand.bigKids,
     subjects: <Subject>{Subject.reading},
   ),
+  // Coming soon until its web route exists; the launcher already has it.
+  ProjectEntry(
+    id: 'opposites_kids',
+    title: 'Opposite Pals',
+    description: 'Learn opposites like big and small',
+    slug: 'opposite-pals',
+    icon: Icons.compare_arrows_outlined,
+    gradeRangeLabel: 'PreK-K',
+    ageOrder: 30,
+    band: HomeBand.early,
+    subjects: <Subject>{Subject.reading},
+    isPlaceholder: true,
+  ),
   ProjectEntry(
     id: 'math_solitaire_kids',
     title: 'Math Solitaire Kids',
