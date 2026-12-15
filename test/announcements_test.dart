@@ -66,6 +66,49 @@ void main() {
     expect(_ids(items), isNot(contains('update-slice_it')));
   });
 
+  test('a store target parses, and an unknown store does not', () {
+    expect(
+      AnnouncementTarget.parse('store:ios'),
+      const AnnouncementTarget.store('ios'),
+    );
+    expect(AnnouncementTarget.parse('store:windows'), isNull);
+  });
+
+  group('character limit', () {
+    test('every tip fits', () {
+      for (final tip in AnnouncementCopy.tips) {
+        expect(
+          tip.title.length,
+          lessThanOrEqualTo(kTickerMaxTitle),
+          reason: tip.title,
+        );
+        expect(
+          tip.title.length + tip.note.length,
+          lessThanOrEqualTo(kTickerMaxTotal),
+          reason: tip.title,
+        );
+      }
+    });
+
+    test('every game title fits, so its NEW entry does', () {
+      for (final game in kProjectRegistry) {
+        expect(
+          game.title.length,
+          lessThanOrEqualTo(kTickerMaxTitle),
+          reason: game.title,
+        );
+      }
+    });
+
+    test('a note that does not fit is dropped, not cut short', () {
+      expect(
+        tickerNote('Clue Detectives', 'Read short stories and find clues'),
+        isEmpty,
+      );
+      expect(tickerNote('Clue Detectives', 'Find the clues'), 'Find the clues');
+    });
+  });
+
   group('buildAnnouncements', () {
     test('no feed shows the tips only, Study Plan reminder first', () {
       final items = _build(null);
@@ -90,7 +133,8 @@ void main() {
       }).firstWhere((AnnouncementItem i) => i.id == 'new-trace_lab');
       final entry = kProjectRegistry.firstWhere((e) => e.id == 'trace_lab');
       expect(item.title, entry.title);
-      expect(item.note, entry.description);
+      // No card description: it would not fit the ticker.
+      expect(item.note, isEmpty);
       expect(item.target, const AnnouncementTarget.game('trace_lab'));
       expect(
         item.expiresAt,
@@ -499,7 +543,7 @@ void main() {
       'the Study Plan tip scrolls to and pulses the Study Plan card',
       (WidgetTester tester) async {
         await pumpAtSize(tester, const Size(1200, 6000));
-        await tester.tap(find.text("Don't forget to set a Study Plan").first);
+        await tester.tap(find.text("Set a Study Plan").first);
         await tester.pump();
         final pulses = tester.widgetList<PulseHighlight>(
           find.byType(PulseHighlight),

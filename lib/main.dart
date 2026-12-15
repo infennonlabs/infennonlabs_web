@@ -22,6 +22,7 @@ import 'download_banner_store.dart';
 import 'grade_filter_store.dart';
 import 'home_backdrop.dart';
 import 'home_platform.dart';
+import 'store_buttons.dart';
 import 'project_registry.dart';
 import 'study_plan/study_catalog.dart';
 
@@ -40,6 +41,9 @@ Future<void> _launchUri(Uri uri, {String windowName = '_self'}) async {
   );
 }
 
+/// How long a ticker click's ring stays on a store button or banner.
+const Duration _kRingTime = Duration(seconds: 4);
+
 /// Width from which the home counts as desktop for the Back to top rule.
 const double _desktopToTopWidth = 760;
 
@@ -47,6 +51,8 @@ const double _desktopToTopWidth = 760;
 const String _playStoreUrl =
     'https://play.google.com/store/apps/details?id=com.infennonlabs.getlearning&hl=en-US';
 const String _amazonStoreUrl = 'https://www.amazon.com/dp/B0HRR57R5D';
+const String _appStoreUrl =
+    'https://apps.apple.com/us/app/lets-get-learning-kids-games/id6835617813';
 
 void main() {
   // A reload shows the download banner again; coming back from a game does not.
@@ -109,16 +115,17 @@ class _HomePageState extends State<HomePage> {
       MediaQuery.sizeOf(context).width < kPhoneWidth &&
       _platform != HomePlatform.other;
 
-  /// The store behind the banner, or null when this platform has none yet
-  /// (iPhone, until the app ships).
+  /// The store behind the banner, or null on a platform without one.
   String? get _bannerUrl => switch (_platform) {
     HomePlatform.android => _playStoreUrl,
     HomePlatform.amazon => _amazonStoreUrl,
+    HomePlatform.ios => _appStoreUrl,
     _ => null,
   };
 
   bool _showBanner(BuildContext context) =>
-      _phoneLayout(context) &&
+      // Tablets too: they have no store buttons at the top of the page.
+      _platform != HomePlatform.other &&
       !_bannerClosed &&
       !StudyPlanBridge.isFramed &&
       (_bannerUrl?.isNotEmpty ?? false);
@@ -145,6 +152,9 @@ class _HomePageState extends State<HomePage> {
   /// Click targets on the page, and which one is pulsing right now.
   final Map<String, GlobalKey> _targetKeys = <String, GlobalKey>{};
   String? _pulse;
+
+  /// Clears the ring a ticker click put on a store button or the banner.
+  Timer? _ringTimer;
 
   GlobalKey _keyFor(String id) => _targetKeys.putIfAbsent(id, GlobalKey.new);
 
@@ -206,6 +216,8 @@ class _HomePageState extends State<HomePage> {
         id = 'studyPlan';
       case AnnouncementTargetType.filter:
         id = 'filter';
+      case AnnouncementTargetType.store:
+        id = 'store:${target.gameId}';
       case AnnouncementTargetType.game:
         final game = kProjectRegistry
             .where((ProjectEntry e) => e.id == target.gameId)
@@ -217,7 +229,18 @@ class _HomePageState extends State<HomePage> {
         }
         id = 'game:${game.id}';
     }
-    setState(() => _pulse = id);
+    setState(() {
+      _pulse = id;
+      // Phones and tablets ring the banner, bringing it back if it was closed.
+      if (target.type == AnnouncementTargetType.store &&
+          _platform != HomePlatform.other) {
+        _bannerClosed = false;
+      }
+    });
+    if (target.type == AnnouncementTargetType.store) {
+      _ringTimer?.cancel();
+      _ringTimer = Timer(_kRingTime, () => _clearPulse(id));
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final context = _keyFor(id).currentContext;
       if (context == null || !context.mounted) return;
@@ -237,6 +260,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _ringTimer?.cancel();
     _scroll.dispose();
     _aboutInView.dispose();
     _plan.dispose();
@@ -291,6 +315,63 @@ class _HomePageState extends State<HomePage> {
     saveSubjectLabel(null);
   }
 
+  /// The title block, with the store buttons for computers: a phone or tablet
+  /// has its own store's banner instead.
+  Widget _header(BuildContext context) {
+    final double width = MediaQuery.sizeOf(context).width;
+    if (_platform != HomePlatform.other || width < kPhoneWidth) {
+      return const _Header();
+    }
+    final bool row = width < _desktopToTopWidth;
+    final Widget stores = StoreButtons(
+      row: row,
+      urls: const <HomePlatform, String>{
+        HomePlatform.ios: _appStoreUrl,
+        HomePlatform.android: _playStoreUrl,
+        HomePlatform.amazon: _amazonStoreUrl,
+      },
+      onOpen: (String url) =>
+          unawaited(_launchUri(Uri.parse(url), windowName: '_blank')),
+      wrap: (HomePlatform platform, Widget button) {
+        final String id = 'store:${platform.name}';
+        return KeyedSubtree(
+          key: _keyFor(id),
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: _pulse == id
+                  ? Border.all(color: kStoreRing, width: 4)
+                  : null,
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: _pulse == id ? kStoreRingGlow : null,
+              ),
+              child: button,
+            ),
+          ),
+        );
+      },
+    );
+    if (row) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[const _Header(), const SizedBox(height: 18), stores],
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 6),
+      child: Row(
+        children: <Widget>[
+          const Expanded(child: _Header()),
+          stores,
+        ],
+      ),
+    );
+  }
+
   /// [child] reachable by a ticker click: keyed for scrolling, outlined while pulsing.
   Widget _pulsing(String id, double radius, Widget child) {
     return KeyedSubtree(
@@ -330,12 +411,20 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    const _Header(),
+                    _header(context),
                     SizedBox(height: Responsive.spacing(context, 3)),
                     // Desktop only for now.
                     if (MediaQuery.sizeOf(context).width >= 760) ...<Widget>[
                       AnnouncementTicker(
-                        items: _announcements,
+                        items: <AnnouncementItem>[
+                          // A device only lists its own store.
+                          for (final AnnouncementItem item in _announcements)
+                            if (_platform == HomePlatform.other ||
+                                item.target?.type !=
+                                    AnnouncementTargetType.store ||
+                                item.target?.gameId == _platform.name)
+                              item,
+                        ],
                         onSelect: _goToAnnouncement,
                       ),
                       const SizedBox(height: 16),
@@ -358,6 +447,7 @@ class _HomePageState extends State<HomePage> {
                           'studyPlan',
                           24,
                           StudyPlanCard(
+                            showProgressReport: true,
                             draft: _plan,
                             onPrepare: _prepareStudyPlan,
                             onStart: _startStudyPlan,
@@ -391,7 +481,8 @@ class _HomePageState extends State<HomePage> {
                       subject: _subject,
                       onClear: _clearFilters,
                       onTap: _openProject,
-                      playNowOnly: phoneLayout,
+                      playNowOnly:
+                          phoneLayout || _platform == HomePlatform.amazon,
                       wrapCard: (ProjectEntry entry, Widget card) =>
                           _pulsing('game:${entry.id}', 28, card),
                     ),
@@ -413,10 +504,18 @@ class _HomePageState extends State<HomePage> {
               bottom: kDownloadBannerInset,
               child: SafeArea(
                 top: false,
-                child: DownloadBanner(
-                  platform: _platform,
-                  onDownload: _downloadFromBanner,
-                  onClose: _closeBanner,
+                // Capped so it does not stretch across an iPad.
+                child: Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: DownloadBanner(
+                      highlight: _pulse?.startsWith('store:') ?? false,
+                      platform: _platform,
+                      onDownload: _downloadFromBanner,
+                      onClose: _closeBanner,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -694,13 +793,14 @@ class _GradeFilterBar extends StatelessWidget {
 
   /// A filter's name inline with its chips, so the block stays short.
   Widget _row(String label, List<Widget> chips) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        SizedBox(
-          width: 64,
+        Container(
+          width: 72,
+          // As tall as a chip, so the name sits level with the first row.
+          height: 32,
+          alignment: Alignment.centerLeft,
           child: Text(
             label,
             style: const TextStyle(
@@ -710,7 +810,7 @@ class _GradeFilterBar extends StatelessWidget {
             ),
           ),
         ),
-        ...chips,
+        Expanded(child: Wrap(spacing: 8, runSpacing: 6, children: chips)),
       ],
     );
   }
@@ -907,6 +1007,23 @@ class _ProjectSection extends StatelessWidget {
                 );
               }
 
+              // Compact cards on a tablet sit in columns, not one wide strip.
+              if (playNowOnly && width >= kPhoneWidth) {
+                return GridView.builder(
+                  itemCount: displayProjects.length,
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.only(bottom: 14),
+                  clipBehavior: Clip.none,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: width >= 900 ? 3 : 2,
+                    crossAxisSpacing: 14,
+                    mainAxisSpacing: 14,
+                    mainAxisExtent: MediaQuery.textScalerOf(context).scale(244),
+                  ),
+                  itemBuilder: (BuildContext context, int i) => cardAt(i),
+                );
+              }
               if (playNowOnly) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1125,7 +1242,7 @@ class _ProjectCard extends StatelessWidget {
                         if (!entry.isPlaceholder &&
                             entry.gradeRangeLabel != null) ...<Widget>[
                           SizedBox(width: isCompact ? 8 : 10),
-                          Flexible(
+                          Expanded(
                             child: Align(
                               alignment: Alignment.centerLeft,
                               child: Container(
@@ -1153,7 +1270,9 @@ class _ProjectCard extends StatelessWidget {
                             ),
                           ),
                         ],
-                        const Spacer(),
+                        if (entry.isPlaceholder ||
+                            entry.gradeRangeLabel == null)
+                          const Spacer(),
                         if (!entry.isPlaceholder)
                           Icon(
                             Icons.arrow_forward_rounded,
@@ -1218,7 +1337,8 @@ class _ProjectCard extends StatelessWidget {
                               badge(
                                 icon: Icons.apple,
                                 label: 'iOS',
-                                comingSoon: true,
+                                actionLabel: 'Download',
+                                storeUrl: _appStoreUrl,
                               ),
                               badge(
                                 icon: Icons.android_rounded,

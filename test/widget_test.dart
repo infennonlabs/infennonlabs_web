@@ -7,6 +7,14 @@ import 'package:infennon_labs_home/home_platform.dart';
 import 'package:infennon_labs_home/main.dart';
 import 'package:infennon_labs_home/project_registry.dart';
 
+/// The placeholder game tiles. The Study Plan card says "Coming Soon" too.
+final Finder _comingSoonTiles = find.descendant(
+  of: find.byWidgetPredicate(
+    (Widget w) => w.runtimeType.toString() == '_ProjectCard',
+  ),
+  matching: find.text('Coming Soon'),
+);
+
 void main() {
   setUp(() {
     saveGradeLabel(null);
@@ -198,7 +206,7 @@ void main() {
       expect(find.text(band.label), findsOneWidget);
     }
     expect(find.text('Alpha Kids'), findsOneWidget);
-    expect(find.text('Coming Soon'), findsWidgets);
+    expect(_comingSoonTiles, findsWidgets);
   });
 
   testWidgets('choosing a grade filters games and hides empty bands', (
@@ -217,7 +225,7 @@ void main() {
     expect(find.text('Clockwork'), findsNothing);
     // No 1st-3rd games remain, so the Big kids band is gone.
     expect(find.text(HomeBand.bigKids.label), findsNothing);
-    expect(find.text('Coming Soon'), findsNothing);
+    expect(_comingSoonTiles, findsNothing);
     expect(readSavedGradeLabel(), 'PreK');
   });
 
@@ -291,7 +299,7 @@ void main() {
       // in Growing learners.
       expect(find.text(HomeBand.early.label), findsOneWidget);
       expect(find.text(HomeBand.growing.label), findsNothing);
-      expect(find.text('Coming Soon'), findsNothing);
+      expect(_comingSoonTiles, findsNothing);
       expect(readSavedSubjectLabel(), 'Science');
     });
 
@@ -308,10 +316,7 @@ void main() {
         }
       }
       // The coming-soon tiles close the last grade band, above Holidays.
-      expect(
-        tester.getTopLeft(find.text('Coming Soon').first).dy,
-        lessThan(holidays),
-      );
+      expect(tester.getTopLeft(_comingSoonTiles.first).dy, lessThan(holidays));
     });
 
     testWidgets('holiday games sit in their own section, not in a band', (
@@ -327,7 +332,7 @@ void main() {
       expect(find.text('Pumpkin Carving'), findsOneWidget);
       expect(find.text('Alpha Kids'), findsNothing);
       expect(find.text(HomeBand.everyone.label), findsNothing);
-      expect(find.text('Coming Soon'), findsNothing);
+      expect(_comingSoonTiles, findsNothing);
     });
 
     testWidgets('a game with several subjects shows under each of them', (

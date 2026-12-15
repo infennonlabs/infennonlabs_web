@@ -1,7 +1,7 @@
 /// What a ticker entry is. Declaration order is the default rank order.
 enum AnnouncementKind { feature, newGame, update, tip }
 
-enum AnnouncementTargetType { studyPlan, filter, game }
+enum AnnouncementTargetType { studyPlan, filter, game, store }
 
 /// Where a click on an entry goes on the home page. Null target: not clickable.
 class AnnouncementTarget {
@@ -14,14 +14,25 @@ class AnnouncementTarget {
   const AnnouncementTarget.game(String this.gameId)
     : type = AnnouncementTargetType.game;
 
+  /// A store download link; [gameId] holds `ios`, `android` or `amazon`.
+  const AnnouncementTarget.store(String this.gameId)
+    : type = AnnouncementTargetType.store;
+
   final AnnouncementTargetType type;
   final String? gameId;
 
-  /// 'studyPlan', 'filter' or 'game:' plus an id (the form used in announcements.json); else null.
+  /// 'studyPlan', 'filter', 'store:' plus a store, or 'game:' plus an id (the form used in announcements.json); else null.
   static AnnouncementTarget? parse(Object? raw) {
     if (raw is! String) return null;
     if (raw == 'studyPlan') return const AnnouncementTarget.studyPlan();
     if (raw == 'filter') return const AnnouncementTarget.filter();
+    if (const <String>[
+      'store:ios',
+      'store:android',
+      'store:amazon',
+    ].contains(raw)) {
+      return AnnouncementTarget.store(raw.substring(6));
+    }
     if (raw.startsWith('game:') && raw.length > 5) {
       return AnnouncementTarget.game(raw.substring(5));
     }

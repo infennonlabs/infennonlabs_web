@@ -61,7 +61,8 @@ List<AnnouncementItem> buildAnnouncements({
             id: 'new-${entry.id}',
             kind: AnnouncementKind.newGame,
             title: entry.title,
-            note: noteText ?? entry.description,
+            // A card description is too long for the ticker; the NEW tag says enough.
+            note: tickerNote(entry.title, noteText ?? ''),
             target: AnnouncementTarget.game(entry.id),
             expiresAt: first.add(kNewWindow),
           ),
@@ -80,7 +81,7 @@ List<AnnouncementItem> buildAnnouncements({
             id: 'update-${entry.id}',
             kind: AnnouncementKind.update,
             title: entry.title,
-            note: noteText,
+            note: tickerNote(entry.title, noteText),
             target: AnnouncementTarget.game(entry.id),
             expiresAt: at.add(kUpdateWindow),
           ),
@@ -114,7 +115,10 @@ List<AnnouncementItem> buildAnnouncements({
           id: 'pin-$id',
           kind: AnnouncementKind.feature,
           title: text,
-          note: pin['note'] is String ? pin['note'] as String : '',
+          note: tickerNote(
+            text,
+            pin['note'] is String ? pin['note'] as String : '',
+          ),
           target: target,
           priority: priority is int && priority >= 1 && priority <= 9
               ? priority

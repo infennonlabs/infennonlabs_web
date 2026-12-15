@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'home_platform.dart';
+import 'store_buttons.dart';
 
 /// Height the banner takes, so the page and Back to top can make room for it.
 const double kDownloadBannerHeight = 64;
@@ -8,15 +9,19 @@ const double kDownloadBannerHeight = 64;
 /// Gap under the banner, above the bottom of the screen.
 const double kDownloadBannerInset = 12;
 
-/// Pinned bottom banner offering the store app for [platform] (Android or
-/// Amazon). [onDownload] opens the store; [onClose] hides the banner.
+/// Pinned bottom banner offering the store app for [platform] (iOS, Android
+/// or Amazon). [onDownload] opens the store; [onClose] hides the banner.
 class DownloadBanner extends StatelessWidget {
   const DownloadBanner({
     super.key,
     required this.platform,
     required this.onDownload,
     required this.onClose,
+    this.highlight = false,
   });
+
+  /// Rings the banner after its ticker entry is clicked.
+  final bool highlight;
 
   final HomePlatform platform;
   final VoidCallback onDownload;
@@ -27,10 +32,11 @@ class DownloadBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final amazon = platform == HomePlatform.amazon;
-    final title = amazon
-        ? 'Get it on Amazon Appstore'
-        : 'Get it on Google Play';
+    final title = switch (platform) {
+      HomePlatform.amazon => 'Get it on Amazon Appstore',
+      HomePlatform.ios => 'Get it on the App Store',
+      _ => 'Get it on Google Play',
+    };
     // Large system text must not grow the banner past the room reserved for it.
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2);
     return MediaQuery(
@@ -45,7 +51,9 @@ class DownloadBanner extends StatelessWidget {
           decoration: BoxDecoration(
             color: _navy,
             borderRadius: BorderRadius.circular(18),
+            border: highlight ? Border.all(color: kStoreRing, width: 4) : null,
             boxShadow: <BoxShadow>[
+              if (highlight) ...kStoreRingGlow,
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.25),
                 blurRadius: 16,
@@ -56,20 +64,49 @@ class DownloadBanner extends StatelessWidget {
           child: Row(
             children: <Widget>[
               Icon(
-                amazon ? Icons.shopping_bag_rounded : Icons.android_rounded,
+                switch (platform) {
+                  HomePlatform.amazon => Icons.shopping_bag_rounded,
+                  HomePlatform.ios => Icons.apple,
+                  _ => Icons.android_rounded,
+                },
                 color: Colors.white,
                 size: 26,
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14.5,
+                // Two deliberate lines, so a phone never breaks or cuts a name.
+                child: ExcludeSemantics(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      const Text(
+                        'Get it on',
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                          height: 1.2,
+                        ),
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          switch (platform) {
+                            HomePlatform.ios => 'App Store',
+                            HomePlatform.amazon => 'Amazon Appstore',
+                            _ => 'Google Play',
+                          },
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 17,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

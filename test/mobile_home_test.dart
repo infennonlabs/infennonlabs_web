@@ -109,7 +109,7 @@ void main() {
     ) async {
       await pumpHome(tester, HomePlatform.android);
       expect(banner, findsOneWidget);
-      expect(find.text('Get it on Google Play'), findsOneWidget);
+      expect(find.text('Google Play'), findsOneWidget);
       expect(find.text('Play Now'), findsWidgets);
       // The tiles carry no store or coming-soon badges; "Download" is the banner's.
       expect(find.text('Download'), findsOneWidget);
@@ -119,14 +119,23 @@ void main() {
 
     testWidgets('Amazon phone gets the Amazon banner', (tester) async {
       await pumpHome(tester, HomePlatform.amazon);
-      expect(find.text('Get it on Amazon Appstore'), findsOneWidget);
+      expect(find.text('Amazon Appstore'), findsOneWidget);
     });
 
-    testWidgets('iPhone: Play Now only and no banner', (tester) async {
+    testWidgets('iPhone: Play Now only, plus the App Store banner', (
+      tester,
+    ) async {
       await pumpHome(tester, HomePlatform.ios);
-      expect(banner, findsNothing);
+      expect(banner, findsOneWidget);
+      expect(find.text('App Store'), findsOneWidget);
       expect(find.text('Play Now'), findsWidgets);
-      expect(find.text('Download'), findsNothing);
+      expect(find.text('Download'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('download-banner-download')),
+      );
+      await tester.pump();
+      expect(launched.first.arguments.toString(), contains('id6835617813'));
     });
 
     testWidgets(
@@ -138,7 +147,7 @@ void main() {
       },
     );
 
-    testWidgets('a wide screen (iPad) keeps the four badges and no banner', (
+    testWidgets('iPad keeps the four badges and gets the App Store banner', (
       tester,
     ) async {
       // Cards overflow a little under the test font; that is not what this checks.
@@ -148,9 +157,61 @@ void main() {
       };
       addTearDown(() => FlutterError.onError = previous);
       await pumpHome(tester, HomePlatform.ios, size: const Size(820, 1180));
-      expect(banner, findsNothing);
-      expect(find.text('Coming soon'), findsWidgets);
+      expect(find.text('App Store'), findsOneWidget);
+      expect(tester.getSize(banner).width, lessThanOrEqualTo(520));
+      // Only the trailing placeholder tile still says it.
+      expect(find.byTooltip('iOS coming soon'), findsNothing);
+      expect(find.byTooltip('Download on iOS'), findsWidgets);
       expect(find.text('Download'), findsWidgets);
+    });
+
+    final storeButtons = find.byKey(const ValueKey<String>('store-ios'));
+
+    void ignoreOverflow() {
+      // The test font is wider than the real one; layout is checked elsewhere.
+      final previous = FlutterError.onError;
+      FlutterError.onError = (FlutterErrorDetails d) {
+        if (!d.exceptionAsString().contains('overflowed')) previous?.call(d);
+      };
+      addTearDown(() => FlutterError.onError = previous);
+    }
+
+    testWidgets('store buttons show on a computer only', (tester) async {
+      ignoreOverflow();
+      await pumpHome(tester, HomePlatform.other, size: const Size(1280, 900));
+      expect(storeButtons, findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('store-android')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('store-amazon')),
+        findsOneWidget,
+      );
+      expect(banner, findsNothing);
+    });
+
+    for (final platform in <HomePlatform>[
+      HomePlatform.ios,
+      HomePlatform.android,
+      HomePlatform.amazon,
+    ]) {
+      testWidgets('a ${platform.name} tablet has a banner, not buttons', (
+        tester,
+      ) async {
+        ignoreOverflow();
+        await pumpHome(tester, platform, size: const Size(820, 1180));
+        expect(storeButtons, findsNothing);
+        expect(banner, findsOneWidget);
+      });
+    }
+
+    testWidgets('a Fire tablet uses the compact cards', (tester) async {
+      ignoreOverflow();
+      await pumpHome(tester, HomePlatform.amazon, size: const Size(600, 1024));
+      expect(find.text('Play Now'), findsWidgets);
+      // The only Download is the banner's.
+      expect(find.text('Download'), findsOneWidget);
     });
 
     testWidgets('Back to top sits above the banner, not on it', (tester) async {
