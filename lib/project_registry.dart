@@ -544,7 +544,6 @@ const List<ProjectEntry> kProjectRegistry = <ProjectEntry>[
     band: HomeBand.bigKids,
     subjects: <Subject>{Subject.reading},
   ),
-  // Coming soon until its web route exists; the launcher already has it.
   ProjectEntry(
     id: 'opposites_kids',
     title: 'Opposite Pals',
@@ -555,7 +554,6 @@ const List<ProjectEntry> kProjectRegistry = <ProjectEntry>[
     ageOrder: 30,
     band: HomeBand.early,
     subjects: <Subject>{Subject.reading},
-    isPlaceholder: true,
   ),
   ProjectEntry(
     id: 'math_solitaire_kids',
