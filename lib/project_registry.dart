@@ -230,6 +230,17 @@ const List<ProjectEntry> kProjectRegistry = <ProjectEntry>[
     subjects: <Subject>{Subject.gaming, Subject.math, Subject.reading},
   ),
   ProjectEntry(
+    id: 'clue_detectives',
+    title: 'Clue Detectives',
+    description: 'Read short stories, find the clues and work out what happened',
+    slug: 'detective',
+    icon: Icons.manage_search_outlined,
+    gradeRangeLabel: '1st-4th',
+    ageOrder: 31,
+    band: HomeBand.growing,
+    subjects: <Subject>{Subject.reading},
+  ),
+  ProjectEntry(
     id: 'be_with_god',
     title: 'Be With God',
     description:
