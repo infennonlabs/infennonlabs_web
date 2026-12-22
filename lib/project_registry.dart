@@ -556,6 +556,17 @@ const List<ProjectEntry> kProjectRegistry = <ProjectEntry>[
     subjects: <Subject>{Subject.reading},
   ),
   ProjectEntry(
+    id: 'peek_and_find',
+    title: 'Peek & Find',
+    description: 'Lift the flaps and find who is hiding in every story',
+    slug: 'peek-and-find',
+    icon: Icons.door_front_door_outlined,
+    gradeRangeLabel: 'Early-PreK',
+    ageOrder: 31,
+    band: HomeBand.early,
+    subjects: <Subject>{Subject.reading},
+  ),
+  ProjectEntry(
     id: 'math_solitaire_kids',
     title: 'Math Solitaire Kids',
     description: 'Math practice blended with card-style puzzle play.',
