@@ -113,8 +113,19 @@ void main() {
       expect(find.text('Play Now'), findsWidgets);
       // The tiles carry no store or coming-soon badges; "Download" is the banner's.
       expect(find.text('Download'), findsOneWidget);
-      // Only the trailing "Coming Soon" placeholder tile says it.
-      expect(find.text('Coming soon'), findsOneWidget);
+      // Only placeholder tiles say it: the trailing "Coming Soon" tile plus
+      // the six holiday placeholders (Valentine's through 4th of July).
+      expect(find.text('Coming soon'), findsNWidgets(7));
+      for (final String holiday in <String>[
+        "Valentine's Day",
+        "St Patrick's Day",
+        'Easter',
+        "Mother's Day",
+        "Father's Day",
+        '4th of July',
+      ]) {
+        expect(find.text(holiday), findsOneWidget);
+      }
     });
 
     testWidgets('Amazon phone gets the Amazon banner', (tester) async {

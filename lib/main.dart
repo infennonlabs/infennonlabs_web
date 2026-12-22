@@ -897,9 +897,18 @@ class _ProjectSection extends StatelessWidget {
         (a.ageOrder ?? 999).compareTo(b.ageOrder ?? 999);
 
     // Holiday games (always grade "All") get their own section, shown last
-    // and not repeated in a grade band.
+    // and not repeated in a grade band. Coming-soon holiday tiles follow the
+    // live ones (ageOrder is higher); they are never counted or launchable.
     final holidayGames =
-        liveProjects
+        <ProjectEntry>[
+              ...liveProjects,
+              ...projects.where(
+                (ProjectEntry entry) =>
+                    entry.isPlaceholder &&
+                    isHolidayGame(entry.subjects) &&
+                    subjectMatches(entry.subjects, subject),
+              ),
+            ]
             .where((ProjectEntry entry) => isHolidayGame(entry.subjects))
             .toList()
           ..sort(byAge);
