@@ -7,12 +7,16 @@ import 'package:infennon_labs_home/home_platform.dart';
 import 'package:infennon_labs_home/main.dart';
 import 'package:infennon_labs_home/project_registry.dart';
 
-/// The placeholder game tiles. The Study Plan card says "Coming Soon" too.
+/// The generic "Coming Soon" filler tiles that close the last band. The six
+/// holiday placeholders also say "Coming Soon", but they are real Holidays
+/// entries that show under every grade, so they are not matched here.
 final Finder _comingSoonTiles = find.descendant(
   of: find.byWidgetPredicate(
     (Widget w) => w.runtimeType.toString() == '_ProjectCard',
   ),
-  matching: find.text('Coming Soon'),
+  matching: find.text(
+    'New learning games are on the way. Check back for future launches.',
+  ),
 );
 
 void main() {

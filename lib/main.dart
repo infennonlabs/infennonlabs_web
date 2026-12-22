@@ -1292,115 +1292,141 @@ class _ProjectCard extends StatelessWidget {
                     ),
                     SizedBox(height: isCompact ? 12 : 18),
                     Text(entry.title, style: titleStyle),
+                    if (entry.isPlaceholder) ...<Widget>[
+                      SizedBox(height: isCompact ? 8 : 10),
+                      // Placeholders cannot be played or downloaded, so they
+                      // say so under the name instead of showing store badges.
+                      Container(
+                        key: const ValueKey<String>('coming-soon-pill'),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isCompact ? 12 : 14,
+                          vertical: isCompact ? 5 : 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          'Coming Soon',
+                          style: TextStyle(
+                            color: const Color(0xFF1E293B),
+                            fontWeight: FontWeight.w900,
+                            fontSize: isCompact ? 13 : 14,
+                            height: 1,
+                          ),
+                        ),
+                      ),
+                    ],
                     SizedBox(height: isCompact ? 5 : 10),
                     Text(entry.description, style: descriptionStyle),
                     if (playNowOnly)
                       const SizedBox(height: 12)
                     else
                       const Spacer(),
-                    LayoutBuilder(
-                      builder:
-                          (BuildContext context, BoxConstraints constraints) {
-                            final badgeGap = isCompact ? 8.0 : 10.0;
-                            // Phones stack the four badges as a 2x2 square.
-                            final stacked =
-                                MediaQuery.sizeOf(context).width < 600;
-                            final columns = stacked ? 2 : 4;
-                            final badgeWidth =
-                                (constraints.maxWidth -
-                                    (badgeGap * (columns - 1))) /
-                                columns;
-                            final badgeHeight = stacked
-                                ? 56.0
-                                : badgeWidth.clamp(38.0, 54.0);
-                            final iconSize = stacked
-                                ? 24.0
-                                : (badgeHeight * 0.44).clamp(16.0, 22.0);
+                    if (!entry.isPlaceholder)
+                      LayoutBuilder(
+                        builder:
+                            (BuildContext context, BoxConstraints constraints) {
+                              final badgeGap = isCompact ? 8.0 : 10.0;
+                              // Phones stack the four badges as a 2x2 square.
+                              final stacked =
+                                  MediaQuery.sizeOf(context).width < 600;
+                              final columns = stacked ? 2 : 4;
+                              final badgeWidth =
+                                  (constraints.maxWidth -
+                                      (badgeGap * (columns - 1))) /
+                                  columns;
+                              final badgeHeight = stacked
+                                  ? 56.0
+                                  : badgeWidth.clamp(38.0, 54.0);
+                              final iconSize = stacked
+                                  ? 24.0
+                                  : (badgeHeight * 0.44).clamp(16.0, 22.0);
 
-                            Widget badge({
-                              IconData? icon,
-                              String? imageAsset,
-                              required String label,
-                              bool comingSoon = false,
-                              String actionLabel = 'Play Now',
-                              String? storeUrl,
-                            }) => _PlatformBadge(
-                              icon: icon,
-                              imageAsset: imageAsset,
-                              label: label,
-                              foreground: palette.foreground,
-                              background: palette.effectiveIconBackground,
-                              height: badgeHeight,
-                              iconSize: iconSize,
-                              comingSoon: comingSoon,
-                              actionLabel: actionLabel,
-                              storeUrl: storeUrl,
-                            );
-
-                            final badges = <Widget>[
-                              badge(
-                                icon: Icons.desktop_windows_rounded,
-                                label: 'Desktop/Web',
-                                comingSoon: entry.isPlaceholder,
-                              ),
-                              badge(
-                                icon: Icons.apple,
-                                label: 'iOS',
-                                actionLabel: 'Download',
-                                storeUrl: _appStoreUrl,
-                              ),
-                              badge(
-                                icon: Icons.android_rounded,
-                                label: 'Android',
-                                actionLabel: 'Download',
-                                storeUrl: _playStoreUrl,
-                              ),
-                              badge(
-                                imageAsset: 'assets/images/amazon_apps.png',
-                                label: 'Amazon Appstore',
-                                comingSoon: _amazonStoreUrl.isEmpty,
-                                actionLabel: 'Download',
-                                storeUrl: _amazonStoreUrl.isEmpty
-                                    ? null
-                                    : _amazonStoreUrl,
-                              ),
-                            ];
-
-                            Widget row(List<Widget> items) => Row(
-                              children: <Widget>[
-                                for (
-                                  var i = 0;
-                                  i < items.length;
-                                  i++
-                                ) ...<Widget>[
-                                  if (i > 0) SizedBox(width: badgeGap),
-                                  Expanded(child: items[i]),
-                                ],
-                              ],
-                            );
-
-                            if (playNowOnly) {
-                              return _PlatformBadge(
-                                icon: Icons.desktop_windows_rounded,
-                                label: 'Desktop/Web',
+                              Widget badge({
+                                IconData? icon,
+                                String? imageAsset,
+                                required String label,
+                                bool comingSoon = false,
+                                String actionLabel = 'Play Now',
+                                String? storeUrl,
+                              }) => _PlatformBadge(
+                                icon: icon,
+                                imageAsset: imageAsset,
+                                label: label,
                                 foreground: palette.foreground,
                                 background: palette.effectiveIconBackground,
-                                height: 48,
-                                iconSize: 20,
-                                comingSoon: entry.isPlaceholder,
-                                wide: true,
+                                height: badgeHeight,
+                                iconSize: iconSize,
+                                comingSoon: comingSoon,
+                                actionLabel: actionLabel,
+                                storeUrl: storeUrl,
                               );
-                            }
-                            if (!stacked) return row(badges);
-                            return Column(
-                              children: <Widget>[
-                                row(badges.sublist(0, 2)),
-                                SizedBox(height: badgeGap),
-                                row(badges.sublist(2)),
-                              ],
-                            );
-                          },
-                    ),
+
+                              final badges = <Widget>[
+                                badge(
+                                  icon: Icons.desktop_windows_rounded,
+                                  label: 'Desktop/Web',
+                                  comingSoon: entry.isPlaceholder,
+                                ),
+                                badge(
+                                  icon: Icons.apple,
+                                  label: 'iOS',
+                                  actionLabel: 'Download',
+                                  storeUrl: _appStoreUrl,
+                                ),
+                                badge(
+                                  icon: Icons.android_rounded,
+                                  label: 'Android',
+                                  actionLabel: 'Download',
+                                  storeUrl: _playStoreUrl,
+                                ),
+                                badge(
+                                  imageAsset: 'assets/images/amazon_apps.png',
+                                  label: 'Amazon Appstore',
+                                  comingSoon: _amazonStoreUrl.isEmpty,
+                                  actionLabel: 'Download',
+                                  storeUrl: _amazonStoreUrl.isEmpty
+                                      ? null
+                                      : _amazonStoreUrl,
+                                ),
+                              ];
+
+                              Widget row(List<Widget> items) => Row(
+                                children: <Widget>[
+                                  for (
+                                    var i = 0;
+                                    i < items.length;
+                                    i++
+                                  ) ...<Widget>[
+                                    if (i > 0) SizedBox(width: badgeGap),
+                                    Expanded(child: items[i]),
+                                  ],
+                                ],
+                              );
+
+                              if (playNowOnly) {
+                                return _PlatformBadge(
+                                  icon: Icons.desktop_windows_rounded,
+                                  label: 'Desktop/Web',
+                                  foreground: palette.foreground,
+                                  background: palette.effectiveIconBackground,
+                                  height: 48,
+                                  iconSize: 20,
+                                  comingSoon: entry.isPlaceholder,
+                                  wide: true,
+                                );
+                              }
+                              if (!stacked) return row(badges);
+                              return Column(
+                                children: <Widget>[
+                                  row(badges.sublist(0, 2)),
+                                  SizedBox(height: badgeGap),
+                                  row(badges.sublist(2)),
+                                ],
+                              );
+                            },
+                      ),
                   ],
                 ),
               );
