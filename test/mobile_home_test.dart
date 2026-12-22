@@ -113,12 +113,11 @@ void main() {
       expect(find.text('Play Now'), findsWidgets);
       // The tiles carry no store or coming-soon badges; "Download" is the banner's.
       expect(find.text('Download'), findsOneWidget);
-      // Placeholder tiles say "Coming Soon" under the name and carry no store
-      // badges: the trailing "Coming Soon" tile plus the six holiday
-      // placeholders (Valentine's through 4th of July).
+      // The six holiday placeholders say "Coming Soon" under the name and carry
+      // no store badges; the filler tile's title says it and has none either.
       expect(
         find.byKey(const ValueKey<String>('coming-soon-pill')),
-        findsNWidgets(7),
+        findsNWidgets(6),
       );
       expect(find.text('Coming soon'), findsNothing);
       for (final String holiday in <String>[

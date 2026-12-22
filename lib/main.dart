@@ -1292,10 +1292,12 @@ class _ProjectCard extends StatelessWidget {
                     ),
                     SizedBox(height: isCompact ? 12 : 18),
                     Text(entry.title, style: titleStyle),
-                    if (entry.isPlaceholder) ...<Widget>[
+                    if (entry.isPlaceholder &&
+                        !entry.id.startsWith('__coming_soon')) ...<Widget>[
                       SizedBox(height: isCompact ? 8 : 10),
-                      // Placeholders cannot be played or downloaded, so they
-                      // say so under the name instead of showing store badges.
+                      // Holiday placeholders cannot be played or downloaded, so
+                      // they say so under the name instead of showing store
+                      // badges. The generic filler tile's title already says it.
                       Container(
                         key: const ValueKey<String>('coming-soon-pill'),
                         padding: EdgeInsets.symmetric(
