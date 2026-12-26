@@ -8,9 +8,9 @@ const Duration kNewWindow = Duration(hours: 72);
 /// A game shows as UPDATED this long after a deploy that carried an announcement.
 const Duration kUpdateWindow = Duration(hours: 48);
 
-/// UPDATED pills are off for now. The deploy still records announcement lines, so turning
-/// this on later needs no hub change.
-const bool kShowUpdatedGames = false;
+/// UPDATED pills show for [kUpdateWindow] after a stable deploy that carried an
+/// announcement line for the game (deploy `--announcement "game_id=text"`).
+const bool kShowUpdatedGames = true;
 
 /// Most entries the ticker carries, so one loop stays short.
 const int kMaxAnnouncements = 8;

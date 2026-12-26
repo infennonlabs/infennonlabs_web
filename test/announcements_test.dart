@@ -46,8 +46,8 @@ void _ignoreCardOverflow() {
 }
 
 void main() {
-  test('UPDATED pills are off by default for now', () {
-    expect(kShowUpdatedGames, isFalse);
+  test('UPDATED pills show by default', () {
+    expect(kShowUpdatedGames, isTrue);
     final items = buildAnnouncements(
       feed: <String, dynamic>{
         'games': <String, dynamic>{
@@ -63,7 +63,7 @@ void main() {
       now: _now,
       projects: kProjectRegistry,
     );
-    expect(_ids(items), isNot(contains('update-slice_it')));
+    expect(_ids(items), contains('update-slice_it'));
   });
 
   test('a store target parses, and an unknown store does not', () {
