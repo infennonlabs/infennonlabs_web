@@ -242,6 +242,18 @@ const List<ProjectEntry> kProjectRegistry = <ProjectEntry>[
     subjects: <Subject>{Subject.reading},
   ),
   ProjectEntry(
+    id: 'story_studio',
+    title: 'Story Studio',
+    description:
+        'Write your own storybooks with a spelling and grammar helper. Create your fantasy!',
+    slug: 'story-creator',
+    icon: Icons.library_books_outlined,
+    gradeRangeLabel: '1st-4th',
+    ageOrder: 32,
+    band: HomeBand.growing,
+    subjects: <Subject>{Subject.reading, Subject.creative},
+  ),
+  ProjectEntry(
     id: 'be_with_god',
     title: 'Be With God',
     description:
