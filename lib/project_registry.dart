@@ -254,6 +254,17 @@ const List<ProjectEntry> kProjectRegistry = <ProjectEntry>[
     subjects: <Subject>{Subject.reading, Subject.creative},
   ),
   ProjectEntry(
+    id: 'cursive_lab',
+    title: 'Cursive Lab',
+    description: 'Learn to write cursive letters and words',
+    slug: 'cursive',
+    icon: Icons.gesture_outlined,
+    gradeRangeLabel: '2nd-4th',
+    ageOrder: 33,
+    band: HomeBand.growing,
+    subjects: <Subject>{Subject.reading},
+  ),
+  ProjectEntry(
     id: 'be_with_god',
     title: 'Be With God',
     description:
