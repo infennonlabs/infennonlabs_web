@@ -259,9 +259,9 @@ const List<ProjectEntry> kProjectRegistry = <ProjectEntry>[
     description: 'Learn to write cursive letters and words',
     slug: 'cursive',
     icon: Icons.gesture_outlined,
-    gradeRangeLabel: '2nd-4th',
-    ageOrder: 33,
-    band: HomeBand.growing,
+    gradeRangeLabel: '3rd-5th',
+    ageOrder: 30,
+    band: HomeBand.bigKids,
     subjects: <Subject>{Subject.reading},
   ),
   ProjectEntry(
